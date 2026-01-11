@@ -32,3 +32,8 @@ build/
 ### VS Code ###
 .vscode/
 /target/
+
+### CUSTOM ###
+application-local.yml
+
+tmp
