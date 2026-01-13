@@ -5,8 +5,10 @@ import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import reactor.core.publisher.Flux;
 
 import java.io.File;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,4 +32,19 @@ class AiCodeGeneratorFaceTest {
         File file = aiCodeGeneratorFace.generateAndSaveCode("生产一个登录页面,总共不超过20行代码", CodeGenTypeEnum.HTML);
         Assertions.assertNotNull(file);
     }
+    
+    
+    @Test
+    void generateAndSaveCodeStream() {
+        
+        Flux<String> stringFlux = aiCodeGeneratorFace.generateAndSaveCodeStream("生产一个登录页面,总共不超过20行代码", CodeGenTypeEnum.HTML);
+        
+        List<String> block = stringFlux.collectList().block();
+        Assertions.assertNotNull(block);
+        String join = String.join("", block);
+        Assertions.assertNotNull(join);
+        
+        
+    }
+    
 }
