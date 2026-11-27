@@ -29,7 +29,7 @@ Windows 使用 `mvnw.cmd spring-boot:run`。
 在另一个终端执行：
 
 ```sh
-cd yu-ai-code-mother-frontend
+cd xiaonan-frontend
 npm ci
 npm run dev
 ```
@@ -48,7 +48,7 @@ npm run dev
 
 可执行 JAR 输出到 `target/xiaonan-ai-agent-0.0.1-SNAPSHOT.jar`。
 
-前端，在 `yu-ai-code-mother-frontend` 目录执行：
+前端，在 `xiaonan-frontend` 目录执行：
 
 ```sh
 npm run build

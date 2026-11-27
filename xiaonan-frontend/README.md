@@ -1,4 +1,4 @@
-# xiaonan-ai-agent 前端
+# xiaonan-frontend
 
 基于 Vue 3 + TypeScript + Vite 的空项目骨架，首页仅显示项目名称。
 

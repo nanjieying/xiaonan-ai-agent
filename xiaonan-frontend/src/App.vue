@@ -1,5 +1,5 @@
 <template>
   <main>
-    <h1>xiaonan-ai-agent</h1>
+    <h1>xiaonan-frontend</h1>
   </main>
 </template>
