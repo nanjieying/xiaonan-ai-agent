@@ -1,0 +1,14 @@
+{
+  "product": {
+    "title": "Product",
+    "about": "About",
+    "aboutTitle": "About xiaonan"
+  },
+  "sidebar": {
+    "about": "About xiaonan"
+  },
+  "user": {
+    "currentTenant": "Current tenant: {tenantId}",
+    "defaultDesc": "xiaonan admin user"
+  }
+}

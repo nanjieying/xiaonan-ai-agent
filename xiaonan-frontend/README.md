@@ -1,26 +1,24 @@
-# xiaonan-frontend
+# xiaonan Frontend
 
-基于 Vue 3 + TypeScript + Vite 的空项目骨架，首页仅显示项目名称。
+xiaonan 前端采用 Vue 3、TypeScript 和 Vite 工作区结构，业务应用位于 `apps/xiaonan`，包名为 `@xiaonan/frontend`。
 
 ## 开发
 
-使用 Node.js 22.12 或以上版本，在本目录执行：
+使用 Node.js 22.18+（22.x）和 pnpm 10.32.1：
 
-```sh
-npm ci
-npm run dev
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-默认开发地址为 `http://localhost:5173`。`/api` 请求代理到本地后端 `http://localhost:8088`。
+入口为 `http://localhost:5888`，代理后端 `http://localhost:8080/api`。管理员凭据由后端配置提供。
 
-## 常用命令
+## 验证
 
-```sh
-npm run build       # 类型检查并构建，产物位于 dist/
-npm run type-check  # 仅检查 TypeScript 类型
-npm run lint        # 检查代码规范
-npm run format     # 格式化 src/ 下的源码
-npm run preview    # 预览构建产物
+```bash
+pnpm typecheck
+pnpm test:unit
+pnpm build
 ```
 
-前后端环境和启动说明见[项目 README](../README.md)。
+构建结果位于 `apps/xiaonan/dist`。完整配置见 [项目说明](../README.md)。

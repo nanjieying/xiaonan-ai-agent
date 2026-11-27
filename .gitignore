@@ -1,39 +1,93 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+### gradle ###
+.gradle
+/build/
+!gradle/wrapper/gradle-wrapper.jar
 
 ### STS ###
+.settings/
 .apt_generated
 .classpath
 .factorypath
 .project
 .settings
 .springBeans
-.sts4-cache
 
 ### IntelliJ IDEA ###
 .idea
 *.iws
 *.iml
 *.ipr
+rebel.xml
 
 ### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
 
-### VS Code ###
-.vscode/
-/target/
+### maven ###
+target/
+*.war
+*.ear
+*.zip
+*.tar
+*.tar.gz
 
-### CUSTOM ###
+### logs ####
+/logs/
+*/logs/
+*/cache/
+*/.cache/
+*.oprLog
+*/.claude/
+.claude/
+.skills/
+*/.qoder/
+CLAUDE.md
+CLAUDE_*.md
+
+### temp ignore ###
+*.cache
+*.diff
+*.patch
+*.tmp
+*.java~
+*.properties~
+*.xml~
+
+### system ignore ###
+.DS_Store
+Thumbs.db
+Servers
+.metadata
+gen_code
+dump.rdb
+
 application-local.yml
+.run/
+/pgvector_data
+/redis_data
+/searxng_data
+/milvus_data
+docs/pgvector/pgdata
+docs/elasticsearch/elasticsearch
+docs/xiaonan.http
 
-tmp
+### local development ###
+.zcode/
+.codex/
+.agent/
+.agents/
+/.env/
+.env.local
+.env.*.local
+application-*.local.yml
+/xiaonan-workspace/
+/xiaonan-server/xiaonan-workspace/
+# 兼容旧版运行目录，升级后仍避免本地技能副本被误提交
+/xiaonan-server/workspace/
+/lefthook.yml
+/docker/application-docker.yml
+/docker/.env
+/release/
+/.release.tmp.*

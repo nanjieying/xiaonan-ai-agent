@@ -1,0 +1,14 @@
+{
+  "product": {
+    "title": "产品信息",
+    "about": "关于",
+    "aboutTitle": "关于 xiaonan"
+  },
+  "sidebar": {
+    "about": "关于 xiaonan"
+  },
+  "user": {
+    "currentTenant": "当前租户：{tenantId}",
+    "defaultDesc": "xiaonan 控制台用户"
+  }
+}

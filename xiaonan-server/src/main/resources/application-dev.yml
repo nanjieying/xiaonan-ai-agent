@@ -1,0 +1,53 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    mysql:
+      url: ${XIAONAN_MYSQL_URL:jdbc:mysql://localhost:3306/xiaonan?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai}
+      username: ${XIAONAN_MYSQL_USERNAME:root}
+      password: ${XIAONAN_MYSQL_PASSWORD:}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+xiaonan:
+  skill:
+    # 相对路径以 JAR 进程的运行目录为基准
+    workspace-dir: ${XIAONAN_SKILL_WORKSPACE_DIR:./xiaonan-workspace}
+  storage:
+    type: ${XIAONAN_STORAGE_TYPE:local}
+    local-base-dir: ${XIAONAN_LOCAL_STORAGE_DIR:/tmp/xiaonan-oss}
+    s3:
+      access-key: ${AMAZON_S3_ACCESS_KEY:change-me}
+      secret-key: ${AMAZON_S3_SECRET_KEY:change-me}
+      bucket-name: ${AMAZON_S3_BUCKET_NAME:xiaonan}
+      # S3 服务地址末尾不要添加斜杠；使用 AWS S3 时可留空。
+      end-point: ${AMAZON_S3_END_POINT:http://127.0.0.1:9000}
+      region: ${AMAZON_S3_REGION:us-east-1}
+      path-style-access-enabled: ${AMAZON_S3_PATH_STYLE_ACCESS_ENABLED:true}
+      auto-create-bucket: ${AMAZON_S3_AUTO_CREATE_BUCKET:true}
+  core:
+    docling:
+      # Docling 文档解析（需独立部署 docling-serve）。开启后文档导入可选择
+      # DOCLING/AUTO 解析模式；未开启时统一走内置 Tika/PDFBox 解析。
+      enabled: ${XIAONAN_DOCLING_ENABLED:false}
+      base-url: ${XIAONAN_DOCLING_BASE_URL:http://127.0.0.1:5001}
+      timeout-seconds: 300
+  auth:
+    super-admin-username: ${XIAONAN_ADMIN_USERNAME:admin}
+    local-users:
+      - user-id: ${XIAONAN_ADMIN_USER_ID:admin}
+        username: ${XIAONAN_ADMIN_USERNAME:admin}
+        password: ${XIAONAN_ADMIN_PASSWORD:}
+        display-name: ${XIAONAN_ADMIN_DISPLAY_NAME:System Admin}
+        tenant-id: ${XIAONAN_ADMIN_TENANT_ID:default}
+        roles:
+          - SUPER_ADMIN
+        permissions:
+          - auth:login
+          - auth:logout
+          - auth:me

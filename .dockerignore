@@ -1,0 +1,61 @@
+# ==============================================================================
+# Docker 构建上下文排除清单
+#
+# 构建上下文为项目根目录，以下内容无需发送给 Docker daemon。
+# 合理排除可显著减小上下文体积并提升构建速度。
+# ==============================================================================
+
+# ------------------------------ 通用 ------------------------------
+.git
+.gitignore
+.gitattributes
+.github
+.env
+.env/
+docker/.env
+docker/application-docker.yml
+lefthook.yml
+.idea
+.vscode
+.DS_Store
+*.log
+*.md
+!docker/README.md
+
+# ------------------------------ 构建产物 ------------------------------
+**/target
+**/dist
+**/dist.zip
+**/.turbo
+**/*.tsbuildinfo
+target
+dist
+.turbo
+
+# ------------------------------ 前端 ------------------------------
+**/node_modules
+node_modules
+xiaonan-frontend/node_modules
+xiaonan-frontend/apps/*/node_modules
+xiaonan-frontend/internal/*/node_modules
+xiaonan-frontend/packages/*/node_modules
+xiaonan-frontend/packages/@core/*/node_modules
+xiaonan-frontend/packages/effects/*/node_modules
+xiaonan-frontend/.changeset
+xiaonan-frontend/docs
+xiaonan-frontend/playground
+xiaonan-frontend/.playwright
+xiaonan-frontend/coverage
+
+# ------------------------------ 运行时数据 ------------------------------
+logs
+.run
+workspace
+*.pid
+release
+.release.tmp.*
+
+# ------------------------------ 其他 ------------------------------
+docs/backend
+docs/frontend
+skills
