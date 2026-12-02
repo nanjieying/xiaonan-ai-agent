@@ -56,6 +56,7 @@ export interface TestConnectionPayload {
   host?: string;
   password?: string;
   port?: number;
+  schemaName?: string;
   username?: string;
 }
 

@@ -78,6 +78,8 @@
     "host": "主机地址",
     "hostPlaceholder": "例如 127.0.0.1",
     "database": "数据库名",
+    "schema": "模式（Schema）",
+    "schemaDefault": "留空时使用 public",
     "remark": "备注",
     "enabled": "是否启用",
     "vendorTitle": "数据库厂商",

@@ -1,5 +1,8 @@
 package cn.xiaonan.datasource.support;
 
+import cn.hutool.core.util.StrUtil;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Locale;
 
 /**
@@ -59,6 +62,23 @@ public enum DatasourceType {
      * 构建连接 URL。
      */
     public abstract String buildUrl(String host, int port, String database, String schema);
+
+    public static String resolvePostgresSchema(String schemaName) {
+        return StrUtil.isBlank(schemaName) ? "public" : schemaName.strip();
+    }
+
+    /**
+     * 应用 PostgreSQL 模式，并检查当前用户是否可以使用它。
+     */
+    public void configureConnectionSchema(Connection connection, String schemaName) throws SQLException {
+        if (this == POSTGRESQL) {
+            String schema = resolvePostgresSchema(schemaName);
+            connection.setSchema(schema);
+            if (!schema.equals(connection.getSchema())) {
+                throw new SQLException("PostgreSQL 模式不存在或当前用户没有 USAGE 权限: " + schema);
+            }
+        }
+    }
 
     /**
      * 获取驱动类名。

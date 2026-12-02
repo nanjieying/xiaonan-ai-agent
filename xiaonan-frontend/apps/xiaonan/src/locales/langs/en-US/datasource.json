@@ -78,6 +78,8 @@
     "host": "Host Address",
     "hostPlaceholder": "e.g. 127.0.0.1",
     "database": "Database Name",
+    "schema": "Schema",
+    "schemaDefault": "Leave blank to use public",
     "remark": "Remark",
     "enabled": "Enabled",
     "vendorTitle": "Database Vendor",

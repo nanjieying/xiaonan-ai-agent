@@ -133,6 +133,7 @@ async function handleSend(payload: XiaonanChatSendPayload) {
     await streamDataAnalysis(
       {
         datasourceId: datasourceId.value,
+        modelId: payload.modelId,
         question: payload.text,
         tableNames: [...selectedTables.value],
       },

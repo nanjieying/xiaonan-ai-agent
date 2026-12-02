@@ -58,14 +58,7 @@ public class AgentRuntimeLoader {
         List<AigcSkill> skills = loadSkills(agent);
         List<AigcMcp> mcps = loadMcps(agent);
 
-        log.info(
-                "加载 Agent 运行时完成，agentId={}, chatModelId={}, knowledgeSize={}, skillSize={}, mcpSize={}",
-                agentId,
-                chatModel.getId(),
-                knowledges.size(),
-                skills.size(),
-                mcps.size()
-        );
+        log.info("加载 Agent 运行时完成，agentId={}, chatModelId={}, knowledgeSize={}, skillSize={}, mcpSize={}", agentId, chatModel.getId(), knowledges.size(), skills.size(), mcps.size());
         return new AgentRuntimeDefinition(agent, chatModel, knowledges, skills, mcps);
     }
 

@@ -23,6 +23,8 @@ import cn.xiaonan.core.chat.model.knowledge.KnowledgeSearchHit;
 import cn.xiaonan.core.chat.model.protocol.OpenAiChatCompletionChunk;
 import cn.xiaonan.core.chat.model.request.AgentChatStreamRequest;
 import cn.xiaonan.core.chat.model.request.ChatAttachment;
+import cn.xiaonan.core.chat.model.request.ChatCompletionMessage;
+import cn.xiaonan.core.chat.model.request.ChatCompletionRequest;
 import cn.xiaonan.core.chat.service.AgentChatRuntimeService;
 import cn.xiaonan.core.chat.support.AgentChatEventAssembler;
 import cn.xiaonan.core.chat.support.AgentStreamFluxUtil;
@@ -121,8 +123,43 @@ public class AgentChatRuntimeServiceImpl implements AgentChatRuntimeService {
     private final ObjectMapper objectMapper;
 
     @Override
+    public Flux<ServerSentEvent<String>> streamChatCompletion(ChatCompletionRequest request) {
+        if (request == null || request.getAgentId() == null || request.getAgentId().isBlank()) {
+            throw new BizException(CoreErrorCode.INVALID_CHAT_REQUEST);
+        }
+        String agentId = request.getAgentId();
+        AgentChatStreamRequest streamRequest = new AgentChatStreamRequest();
+        streamRequest.setAttachments(request.getAttachments());
+        streamRequest.setConversationId(request.getConversationId());
+        streamRequest.setVariables(request.getVariables());
+        streamRequest.setMessage(resolveLatestUserMessage(request));
+        log.info("创建统一聊天补全请求，agentId={}, conversationId={}, stream={}",
+                agentId,
+                request.getConversationId(),
+                request.getStream());
+        return streamChat(agentId, streamRequest);
+    }
+
+    /**
+     * 获取最后一条用户消息内容。
+     */
+    private String resolveLatestUserMessage(ChatCompletionRequest request) {
+        if (request.getMessages() == null || request.getMessages().isEmpty()) {
+            throw new BizException(CoreErrorCode.INVALID_CHAT_REQUEST);
+        }
+        return request.getMessages().stream()
+                .filter(message -> ChatRoleEnum.USER.code().equalsIgnoreCase(message.getRole()))
+                .reduce((first, second) -> second)
+                .map(ChatCompletionMessage::getContent)
+                .filter(content -> !content.isBlank())
+                .orElseThrow(() -> new BizException(CoreErrorCode.INVALID_CHAT_REQUEST));
+    }
+
+    @Override
     public Flux<ServerSentEvent<String>> streamChat(String agentId, AgentChatStreamRequest request) {
-        validateRequest(request);
+        if (request == null || request.getMessage() == null || request.getMessage().isBlank()) {
+            throw new BizException(CoreErrorCode.INVALID_CHAT_REQUEST);
+        }
         AgentRuntimeDefinition runtime = agentRuntimeLoader.load(agentId);
         String conversationId = ensureConversation(runtime.agent(), request.getConversationId(), request.getMessage());
         String completionId = "chatcmpl-" + UUID.randomUUID().toString().replace("-", "");
@@ -140,13 +177,7 @@ public class AgentChatRuntimeServiceImpl implements AgentChatRuntimeService {
         );
     }
 
-    private void doStreamChat(
-            String agentId,
-            AgentChatStreamRequest request,
-            AgentRuntimeDefinition runtime,
-            AgentChatEventAssembler assembler,
-            FluxSink<OpenAiChatCompletionChunk> sink
-    ) {
+    private void doStreamChat(String agentId, AgentChatStreamRequest request, AgentRuntimeDefinition runtime, AgentChatEventAssembler assembler, FluxSink<OpenAiChatCompletionChunk> sink) {
         long startAt = System.currentTimeMillis();
         String userId = AuthUtil.getUserId();
         String conversationId = assembler.conversationId();
@@ -156,18 +187,12 @@ public class AgentChatRuntimeServiceImpl implements AgentChatRuntimeService {
 
         try {
             List<AigcKnowledge> boundKnowledges = runtime.knowledges();
-            StreamingChatModel chatModel = langChain4jModelFactory.getStreamingChatModel(
-                    runtime.chatModelConfig(), runtime.agent(), ModelCallScene.AGENT_CHAT);
+            StreamingChatModel chatModel = langChain4jModelFactory.getStreamingChatModel(runtime.chatModelConfig(), runtime.agent(), ModelCallScene.AGENT_CHAT);
             ContentRetriever contentRetriever = buildContentRetriever(runtime, boundKnowledges);
-            Map<ToolSpecification, ToolExecutor> tools = agentToolRegistry.buildTools(
-                    runtime.skills(),
-                    new AgentToolContext(runtime.agent(), conversationId, userId, null, boundKnowledges)
-            );
+            Map<ToolSpecification, ToolExecutor> tools = agentToolRegistry.buildTools(runtime.skills(), new AgentToolContext(runtime.agent(), conversationId, userId, null, boundKnowledges));
             ToolProvider mcpToolProvider = mcpClientManager.buildToolProvider(runtime.mcps());
-            AgentChatAiService aiService = buildAiService(
-                    runtime.agent(), chatModel, contentRetriever, tools, mcpToolProvider);
-            List<dev.langchain4j.data.message.Content> userContents = buildUserContents(
-                    request.getMessage(), request.getAttachments(), true);
+            AgentChatAiService aiService = buildAiService(runtime.agent(), chatModel, contentRetriever, tools, mcpToolProvider);
+            List<dev.langchain4j.data.message.Content> userContents = buildUserContents(request.getMessage(), request.getAttachments(), true);
             emitTraceEvent(assembler.logDelta(
                     "已接收用户消息",
                     "request.accepted",
@@ -644,13 +669,7 @@ public class AgentChatRuntimeServiceImpl implements AgentChatRuntimeService {
         aigcConversationService.save(conversation);
         return conversation.getId();
     }
-
-    private void validateRequest(AgentChatStreamRequest request) {
-        if (request == null || request.getMessage() == null || request.getMessage().isBlank()) {
-            throw new BizException(CoreErrorCode.INVALID_CHAT_REQUEST);
-        }
-    }
-
+    
     /**
      * 将供应商返回的原始错误翻译为用户可读的提示。
      *

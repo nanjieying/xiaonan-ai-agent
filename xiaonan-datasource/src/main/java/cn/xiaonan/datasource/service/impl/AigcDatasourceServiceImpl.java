@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
+import net.sf.jsqlparser.schema.Table;
 import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.statement.select.Select;
 import net.sf.jsqlparser.util.TablesNamesFinder;
@@ -75,7 +76,7 @@ public class AigcDatasourceServiceImpl extends ServiceImpl<AigcDatasourceMapper,
         DatasourceType type = DatasourceType.fromCode(request.dbType());
         String url = buildJdbcUrl(request.dbType(), request.host(), request.port(), request.databaseName());
         try {
-            connect(type, url, request.username(), request.password());
+            connect(type, url, request.username(), request.password(), request.schemaName());
             return true;
         } catch (Exception ex) {
             log.warn("测试连接失败，url={}, error={}", url, ex.getMessage());
@@ -131,8 +132,11 @@ public class AigcDatasourceServiceImpl extends ServiceImpl<AigcDatasourceMapper,
     @Override
     public DataQueryResult executeReadOnlyQuery(String id, String sql, Set<String> allowedTables) {
         AigcDatasource datasource = load(id);
-        validateReadOnlySql(sql, allowedTables);
         DatasourceType type = DatasourceType.fromCode(datasource.getDbType());
+        String postgresSchema = type == DatasourceType.POSTGRESQL
+                ? DatasourceType.resolvePostgresSchema(datasource.getSchemaName())
+                : null;
+        validateReadOnlySql(sql, allowedTables, postgresSchema);
         String url = buildJdbcUrl(
                 datasource.getDbType(),
                 datasource.getHost(),
@@ -142,6 +146,7 @@ public class AigcDatasourceServiceImpl extends ServiceImpl<AigcDatasourceMapper,
         try {
             Class.forName(type.driverClass());
             try (Connection connection = DriverManager.getConnection(url, datasource.getUsername(), datasource.getPassword())) {
+                type.configureConnectionSchema(connection, postgresSchema);
                 connection.setReadOnly(true);
                 try (java.sql.Statement statement = connection.createStatement()) {
                     statement.setMaxRows(200);
@@ -157,7 +162,7 @@ public class AigcDatasourceServiceImpl extends ServiceImpl<AigcDatasourceMapper,
         }
     }
 
-    private void validateReadOnlySql(String sql, Set<String> allowedTables) {
+    private void validateReadOnlySql(String sql, Set<String> allowedTables, String postgresSchema) {
         if (StrUtil.isBlank(sql) || allowedTables == null || allowedTables.isEmpty()) {
             throw new BizException(DatasourceErrorCode.QUERY_FAILED.code(), "查询语句或授权表不能为空");
         }
@@ -166,15 +171,22 @@ public class AigcDatasourceServiceImpl extends ServiceImpl<AigcDatasourceMapper,
             if (!(parsed instanceof Select)) {
                 throw new BizException(DatasourceErrorCode.QUERY_FAILED.code(), "仅允许执行 SELECT 查询");
             }
-            Set<String> normalizedAllowed = allowedTables.stream()
-                    .map(this::normalizeTableName)
-                    .collect(Collectors.toSet());
-            List<String> referencedTables = new TablesNamesFinder().getTableList(parsed);
+            Set<String> normalizedAllowed = postgresSchema == null
+                    ? allowedTables.stream().map(this::normalizeTableName).collect(Collectors.toSet())
+                    : allowedTables;
+            Map<String, String> postgresTableNames = new LinkedHashMap<>();
+            TablesNamesFinder tableFinder = postgresSchema == null
+                    ? new TablesNamesFinder()
+                    : postgresTableFinder(postgresSchema, postgresTableNames);
+            List<String> referencedTables = tableFinder.getTableList(parsed);
             if (referencedTables.isEmpty()) {
                 throw new BizException(DatasourceErrorCode.QUERY_FAILED.code(), "查询未引用任何授权表");
             }
             for (String referencedTable : referencedTables) {
-                if (!normalizedAllowed.contains(normalizeTableName(referencedTable))) {
+                String tableName = postgresSchema == null
+                        ? normalizeTableName(referencedTable)
+                        : postgresTableNames.get(referencedTable);
+                if (!normalizedAllowed.contains(tableName)) {
                     throw new BizException(
                             DatasourceErrorCode.QUERY_FAILED.code(),
                             "查询包含未授权表: " + referencedTable
@@ -186,6 +198,29 @@ public class AigcDatasourceServiceImpl extends ServiceImpl<AigcDatasourceMapper,
         } catch (Exception ex) {
             throw new BizException(DatasourceErrorCode.QUERY_FAILED.code(), "SQL 解析失败: " + ex.getMessage());
         }
+    }
+
+    private TablesNamesFinder postgresTableFinder(String schema, Map<String, String> tableNames) {
+        return new TablesNamesFinder() {
+            @Override
+            protected String extractTableName(Table table) {
+                String qualifiedName = super.extractTableName(table);
+                String qualifier = table.getSchemaName();
+                if (qualifier != null && !schema.equals(postgresIdentifier(qualifier))) {
+                    throw new BizException(DatasourceErrorCode.QUERY_FAILED.code(),
+                            "查询包含其他 PostgreSQL 模式的表: " + qualifiedName);
+                }
+                tableNames.put(qualifiedName, postgresIdentifier(table.getName()));
+                return qualifiedName;
+            }
+        };
+    }
+
+    private String postgresIdentifier(String identifier) {
+        if (identifier.startsWith("\"") && identifier.endsWith("\"")) {
+            return identifier.substring(1, identifier.length() - 1).replace("\"\"", "\"");
+        }
+        return identifier.toLowerCase(Locale.ROOT);
     }
 
     private DataQueryResult readQueryResult(ResultSet resultSet) throws SQLException {
@@ -215,15 +250,16 @@ public class AigcDatasourceServiceImpl extends ServiceImpl<AigcDatasourceMapper,
                 .toLowerCase(Locale.ROOT);
     }
 
-    private void connect(DatasourceType type, String url, String username, String password) throws Exception {
+    private void connect(DatasourceType type, String url, String username, String password, String schemaName) throws Exception {
         if (type == null) {
             throw new IllegalArgumentException("不支持的数据库类型");
         }
         Class.forName(type.driverClass());
-        try (java.sql.Connection connection = java.sql.DriverManager.getConnection(url, username, password)) {
+        try (Connection connection = DriverManager.getConnection(url, username, password)) {
             if (connection == null || connection.isClosed()) {
                 throw new IllegalStateException("连接为空或已关闭");
             }
+            type.configureConnectionSchema(connection, schemaName);
         }
     }
 

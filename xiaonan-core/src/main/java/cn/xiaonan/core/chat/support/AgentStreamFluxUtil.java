@@ -26,11 +26,7 @@ public final class AgentStreamFluxUtil {
     /**
      * 创建标准化的 SSE 事件流。
      */
-    public static Flux<ServerSentEvent<String>> createEventStream(
-            Consumer<FluxSink<OpenAiChatCompletionChunk>> producer,
-            AgentChatEventAssembler assembler,
-            ObjectMapper objectMapper
-    ) {
+    public static Flux<ServerSentEvent<String>> createEventStream(Consumer<FluxSink<OpenAiChatCompletionChunk>> producer, AgentChatEventAssembler assembler, ObjectMapper objectMapper) {
         return Flux.<OpenAiChatCompletionChunk>create(producer, FluxSink.OverflowStrategy.BUFFER)
                 .timeout(DEFAULT_TIMEOUT)
                 .onErrorResume(TimeoutException.class, ex -> Flux.just(assembler.timeout()))

@@ -7,9 +7,6 @@ import cn.xiaonan.aigc.biz.service.AigcMessageService;
 import cn.xiaonan.common.auth.AuthUtil;
 import cn.xiaonan.common.core.ApiResponse;
 import cn.xiaonan.common.exception.BizException;
-import cn.xiaonan.core.chat.enums.ChatRoleEnum;
-import cn.xiaonan.core.chat.model.request.AgentChatStreamRequest;
-import cn.xiaonan.core.chat.model.request.ChatCompletionMessage;
 import cn.xiaonan.core.chat.model.request.ChatCompletionRequest;
 import cn.xiaonan.core.chat.service.AgentChatRuntimeService;
 import cn.xiaonan.core.support.CoreErrorCode;
@@ -88,18 +85,8 @@ public class ChatController {
      * 创建一次统一聊天补全流。
      */
     @PostMapping(value = "/completions", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> createCompletion(@RequestBody ChatCompletionRequest request) {
-        String agentId = resolveAgentId(request);
-        AgentChatStreamRequest streamRequest = new AgentChatStreamRequest();
-        streamRequest.setAttachments(request.getAttachments());
-        streamRequest.setConversationId(request.getConversationId());
-        streamRequest.setVariables(request.getVariables());
-        streamRequest.setMessage(resolveLatestUserMessage(request));
-        log.info("创建统一聊天补全请求，agentId={}, conversationId={}, stream={}",
-                agentId,
-                request.getConversationId(),
-                request.getStream());
-        return agentChatRuntimeService.streamChat(agentId, streamRequest);
+    public Flux<ServerSentEvent<String>> streamChatCompletion(@RequestBody ChatCompletionRequest request) {
+        return agentChatRuntimeService.streamChatCompletion(request);
     }
 
     /**
@@ -118,31 +105,6 @@ public class ChatController {
             throw new BizException(CoreErrorCode.CONVERSATION_NOT_FOUND);
         }
         return conversation;
-    }
-
-    /**
-     * 解析智能体 ID。
-     */
-    private String resolveAgentId(ChatCompletionRequest request) {
-        if (request == null || !hasText(request.getAgentId())) {
-            throw new BizException(CoreErrorCode.INVALID_CHAT_REQUEST);
-        }
-        return request.getAgentId();
-    }
-
-    /**
-     * 获取最后一条用户消息内容。
-     */
-    private String resolveLatestUserMessage(ChatCompletionRequest request) {
-        if (request == null || request.getMessages() == null || request.getMessages().isEmpty()) {
-            throw new BizException(CoreErrorCode.INVALID_CHAT_REQUEST);
-        }
-        return request.getMessages().stream()
-                .filter(message -> ChatRoleEnum.USER.code().equalsIgnoreCase(message.getRole()))
-                .reduce((first, second) -> second)
-                .map(ChatCompletionMessage::getContent)
-                .filter(this::hasText)
-                .orElseThrow(() -> new BizException(CoreErrorCode.INVALID_CHAT_REQUEST));
     }
 
     /**

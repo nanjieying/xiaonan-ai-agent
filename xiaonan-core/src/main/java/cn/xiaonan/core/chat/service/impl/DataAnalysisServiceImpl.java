@@ -285,7 +285,7 @@ public class DataAnalysisServiceImpl implements DataAnalysisService {
         AigcModel model = StrUtil.isNotBlank(modelId) ? modelService.getById(modelId) : null;
         if (model == null) {
             model = modelService.lambdaQuery()
-                    .in(AigcModel::getType, List.of("CHAT", "REASONING"))
+                    .in(AigcModel::getType, List.of("CHAT", "REASONING", "TEXT2TEXT"))
                     .orderByAsc(AigcModel::getCreateTime)
                     .last("LIMIT 1")
                     .one();

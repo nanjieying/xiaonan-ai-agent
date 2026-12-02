@@ -9,7 +9,7 @@ import { $t } from '@vben/locales';
 import { modelApi } from '#/api/aigc/model';
 
 /** XiaonanChat 输入框可选择的模型类型(与系统 ModelSelector 的默认范围保持一致)。 */
-const CHAT_MODEL_TYPES = new Set(['CHAT', 'REASONING']);
+const CHAT_MODEL_TYPES = new Set(['CHAT', 'REASONING', 'TEXT2TEXT']);
 
 /**
  * 对话模型选择:接入系统公共模型 API(modelApi)。

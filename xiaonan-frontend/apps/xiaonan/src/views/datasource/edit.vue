@@ -40,6 +40,7 @@ const emit = defineEmits<{
 
 const testing = ref(false);
 const selectedDbType = ref('MYSQL');
+const isPostgres = computed(() => selectedDbType.value === 'POSTGRESQL');
 
 const drawerTitle = computed(() =>
   props.modelValue?.id
@@ -81,6 +82,16 @@ const formSchema = computed<VbenFormSchema[]>(() => [
     fieldName: 'databaseName',
     label: $t('datasource.edit.database'),
     rules: 'required',
+  },
+  {
+    component: 'Input',
+    componentProps: {
+      inputProps: { 'aria-label': $t('datasource.edit.schema') },
+    },
+    description: $t('datasource.edit.schemaDefault'),
+    fieldName: 'schemaName',
+    hide: !isPostgres.value,
+    label: $t('datasource.edit.schema'),
   },
   {
     component: 'Input',
@@ -152,21 +163,24 @@ async function handleSave() {
   if (!values) {
     return;
   }
-  const payload = {
-    ...(values as Record<string, any>),
+  const { schemaName, ...connectionValues } = values as Partial<AigcDatasource>;
+  const payload: Partial<AigcDatasource> = {
+    ...connectionValues,
     dbType: selectedDbType.value,
   };
+  if (isPostgres.value) {
+    payload.schemaName = schemaName?.trim() ?? '';
+  } else if (props.modelValue?.dbType === 'POSTGRESQL') {
+    payload.schemaName = '';
+  }
   try {
     if (props.modelValue?.id) {
-      await updateDataSource(
-        props.modelValue.id,
-        payload as Partial<AigcDatasource>,
-      );
+      await updateDataSource(props.modelValue.id, payload);
     } else {
-      await createDataSource(payload as Partial<AigcDatasource>);
+      await createDataSource(payload);
     }
     message.success($t('datasource.messages.saved'));
-    emit('save', payload as Partial<AigcDatasource>);
+    emit('save', payload);
   } catch (error) {
     message.error(
       $t('common.messages.saveFailed', {
@@ -184,6 +198,7 @@ async function handleTest() {
     host: String(values.host || ''),
     password: String(values.password || ''),
     port: values.port,
+    schemaName: isPostgres.value ? values.schemaName?.trim() : undefined,
     username: String(values.username || ''),
   };
   if (!payload.host || !payload.databaseName) {
@@ -264,6 +279,7 @@ watch(
         password: incoming.password,
         port: incoming.port ?? typeMeta.port,
         remark: incoming.remark,
+        schemaName: incoming.schemaName ?? '',
         username: incoming.username,
       },
       false,
